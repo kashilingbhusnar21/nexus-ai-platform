@@ -1,0 +1,41 @@
+Phase 1 — Dependency Tree
+=========================
+
+Intended command: `./gradlew dependencies --configuration compileClasspath`
+Actual status:    NOT EXECUTED — blocked by terminal sandbox safe-exec prompt (see build-log.txt).
+
+Expected managed versions (per settings.gradle + build.gradle BOM alignment):
+  - Spring Boot:   4.1.0           (stable release; plugin id org.springframework.boot)
+  - Spring AI:     2.0.0-SNAPSHOT  (BOM: spring-ai-bom via dependencyManagement)
+  - Java:          25              (toolchain { languageVersion = JavaLanguageVersion.of(25) })
+  - Testcontainers: 1.20.4         (BOM: org.testcontainers:testcontainers-bom:1.20.4)
+
+Starters / modules declared in build.gradle dependencies block:
+  org.springframework.boot:
+    - spring-boot-starter-webflux
+    - spring-boot-starter-validation
+    - spring-boot-starter-security
+    - spring-boot-starter-data-redis-reactive
+    - spring-boot-starter-oauth2-resource-server
+    - spring-boot-starter-cache
+    - spring-boot-starter-json
+    - spring-boot-starter-actuator
+    - spring-boot-starter-test (testImplementation)
+  org.springframework.ai (under 2.0.0-SNAPSHOT BOM):
+    - spring-ai-starter-model-google-genai
+    - spring-ai-starter-store-redis
+  io.micrometer:
+    - micrometer-tracing-bridge-brave (runtimeOnly)
+  org.testcontainers (under 1.20.4 BOM, testImplementation):
+    - testcontainers
+    - junit-jupiter
+    - redis
+  compile-only / processors:
+    - org.projectlombok:lombok (compileOnly + testCompileOnly + annotationProcessor + testAnnotationProcessor)
+
+Known compatibility TODOs (documented in compatibility-report.md):
+  - Resilience4j-spring-boot3 vs Spring Boot 4 compatibility (deferred).
+  - springdoc-openapi-starter-webflux-ui vs Spring Boot 4 (deferred).
+
+User action required:
+  - Run manually: `./gradlew dependencies > docs/architecture/dependency-tree-full.txt 2>&1`

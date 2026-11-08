@@ -1,0 +1,45 @@
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.vectorstore.redis.autoconfigure.RedisVectorStoreAutoConfiguration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+management:
+  endpoint:
+    health:
+      show-details: always
+      show-components: always
+
+logging:
+  level:
+    com.nexusai.platform: DEBUG
+    org.springframework.ai: DEBUG
+    org.springframework.web: DEBUG
+
+ai:
+  memory:
+    max-messages: ${AI_MEMORY_MAX_MESSAGES:20}
+    ttl-seconds: ${AI_MEMORY_TTL_SECONDS:7200}
+
+# Demo users for local runs. Set the DEMO_* environment variables to activate an account;
+# placeholders with a blank username/password are ignored by JwtTokenService.
+auth:
+  users:
+    - username: ${DEMO_USER_USERNAME:}
+      password: ${DEMO_USER_PASSWORD:}
+      roles: ["USER", "AI_OPERATOR"]
+    - username: ${DEMO_ADMIN_USERNAME:}
+      password: ${DEMO_ADMIN_PASSWORD:}
+      roles: ["ADMIN"]
+
+rate-limit:
+  defaults-requests-per-minute: 240
+  chat:
+    requests-per-minute: 120
+  rag:
+    requests-per-minute: 60
+  embeddings:
+    requests-per-minute: 200

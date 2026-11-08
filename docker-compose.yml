@@ -1,0 +1,48 @@
+services:
+  redis:
+    image: redis/redis-stack-server:7.4.0-v1
+    container_name: spring-ai-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    environment:
+      REDIS_ARGS: "--appendonly yes --save 60 1000 --loglevel warning"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: spring-ai-app
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+      - "8081:8081"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD:}
+      SPRING_AI_GOOGLE_GENAI_API_KEY: ${SPRING_AI_GOOGLE_GENAI_API_KEY:}
+      SPRING_AI_GOOGLE_GENAI_EMBEDDING_API_KEY: ${SPRING_AI_GOOGLE_GENAI_EMBEDDING_API_KEY:${SPRING_AI_GOOGLE_GENAI_API_KEY:}}
+      JWT_SECRET: ${JWT_SECRET:change-me-please-use-32-bytes-minimum}
+      JWT_ISSUER_URI: ${JWT_ISSUER_URI:}
+      MCP_SERVER_URL: ${MCP_SERVER_URL:}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  redis-data:

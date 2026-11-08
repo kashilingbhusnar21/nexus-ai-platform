@@ -1,0 +1,27 @@
+package com.nexusai.platform.controller;
+
+import com.nexusai.platform.dto.ToolChatRequest;
+import com.nexusai.platform.dto.ToolChatResponse;
+import com.nexusai.platform.tools.ToolAiService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import reactor.core.publisher.Mono;
+
+@RestController
+@RequestMapping("/api/v1/ai")
+@RequiredArgsConstructor
+public class ToolAiController {
+
+    private final ToolAiService toolAiService;
+
+    @PostMapping(value = "/tools/chat", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    public Mono<ResponseEntity<ToolChatResponse>> toolsChat(@RequestBody @Valid ToolChatRequest req) {
+        return toolAiService.chatWithTools(req).map(ResponseEntity::ok);
+    }
+}

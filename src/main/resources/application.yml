@@ -1,0 +1,234 @@
+spring:
+  application:
+    name: nexus-ai-platform
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
+
+  ai:
+    mcp:
+      server:
+        enabled: ${MCP_SERVER_ENABLED:true}
+        name: ${MCP_SERVER_NAME:nexus-ai-platform}
+        version: ${MCP_SERVER_VERSION:0.1.0}
+        type: ${MCP_SERVER_TYPE:SYNC}
+        protocol: ${MCP_SERVER_PROTOCOL:STREAMABLE}
+        instructions: >-
+          Nexus AI Platform MCP server. Exposes demo tools (calculate, getCustomer,
+          searchCustomers, searchProducts, getWeather), resources (customer://{id}, product://{id},
+          documentation://spring-ai) and prompts (customer-summary, product-analysis,
+          technical-analysis).
+        streamable-http:
+          mcp-endpoint: ${MCP_SERVER_ENDPOINT:/mcp}
+      client:
+        enabled: ${MCP_CLIENT_ENABLED:true}
+        name: ${MCP_CLIENT_NAME:nexus-ai-platform}
+        version: ${MCP_CLIENT_VERSION:0.1.0}
+        type: ${MCP_CLIENT_TYPE:SYNC}
+        initialized: true
+        request-timeout: ${MCP_CLIENT_REQUEST_TIMEOUT:20s}
+        toolcallback:
+          enabled: true
+        streamable-http:
+          # Declare external MCP servers the platform should connect to, e.g.:
+          #   connections:
+          #     demo-server:
+          #       url: ${MCP_SERVER_URL:http://localhost:8081}
+          #       endpoint: /mcp
+          # Each connection name is reported by GET /api/v1/mcp/discovery.
+          # Leave unset (defaults to empty) when no external MCP servers are configured.
+    google:
+      genai:
+        api-key: ${SPRING_AI_GOOGLE_GENAI_API_KEY:}
+        chat:
+          options:
+            model: ${SPRING_AI_GOOGLE_GENAI_CHAT_MODEL:gemini-2.5-flash}
+            temperature: ${SPRING_AI_GOOGLE_GENAI_CHAT_TEMPERATURE:0.7}
+        embedding:
+          api-key: ${SPRING_AI_GOOGLE_GENAI_EMBEDDING_API_KEY:${SPRING_AI_GOOGLE_GENAI_API_KEY:}}
+          text:
+            model: ${SPRING_AI_GOOGLE_GENAI_EMBEDDING_MODEL:text-embedding-004}
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      client-type: lettuce
+      connect-timeout: ${REDIS_CONNECT_TIMEOUT:3s}
+      timeout: ${REDIS_TIMEOUT:2s}
+      lettuce:
+        pool:
+          enabled: true
+          max-active: ${REDIS_POOL_MAX_ACTIVE:32}
+          max-idle: ${REDIS_POOL_MAX_IDLE:16}
+          min-idle: ${REDIS_POOL_MIN_IDLE:4}
+          max-wait: ${REDIS_POOL_MAX_WAIT:2s}
+        shutdown-timeout: ${REDIS_SHUTDOWN_TIMEOUT:100ms}
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${JWT_ISSUER_URI:}
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  netty:
+    connection-timeout: ${SERVER_NETTY_CONNECT_TIMEOUT:30s}
+    idle-timeout: ${SERVER_NETTY_IDLE_TIMEOUT:60s}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,env,loggers,prometheus,heapdump,threaddump
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: when_authorized
+      show-components: always
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState
+        liveness:
+          include: livenessState
+  info:
+    env:
+      enabled: true
+    build:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      service: nexus-ai-platform
+      layer: platform
+    distribution:
+      percentiles-histogram:
+        http:
+          server:
+            requests: true
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLE_PROBABILITY:1.0}
+    propagation:
+      type: b3,w3c
+  observations:
+    annotations:
+      enabled: true
+
+logging:
+  level:
+    com.nexusai.platform: INFO
+    com.nexusai.platform.ai: ${LOG_LEVEL_AI_OPERATIONS:INFO}
+    org.springframework.ai: WARN
+    org.springframework.security: WARN
+    org.springframework.data.redis: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} [%X{correlationId:-no-cid}] [%X{traceId:-} %X{spanId:-}] - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} [%X{correlationId:-no-cid}] [%X{traceId:-} %X{spanId:-}] - %msg%n"
+
+springdoc:
+  show-actuator: true
+  default-produces-media-type: application/json
+  default-consumes-media-type: application/json
+  writer-with-order-by-keys: true
+  api-docs:
+    path: /v3/api-docs
+    groups:
+      enabled: true
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+    disable-swagger-default-url: true
+  group-configs:
+    - group: chat
+      display-name: Chat & Streaming
+      paths-to-match: /api/v1/chat/**
+    - group: rag
+      display-name: RAG & Documents
+      paths-to-match: /api/v1/rag/**
+    - group: embeddings
+      display-name: Embeddings & Vector Search
+      paths-to-match: /api/v1/embeddings/**
+    - group: ai
+      display-name: Structured AI (Summarize / Classify / Extract)
+      paths-to-match: /api/v1/ai/**
+    - group: tools
+      display-name: AI Tools
+      paths-to-match: /api/v1/ai/tools/**
+    - group: mcp
+      display-name: MCP (Model Context Protocol)
+      paths-to-match: /api/v1/mcp/**
+    - group: memory
+      display-name: Conversation Memory
+      paths-to-match: /api/v1/chat/conversations/**
+    - group: admin
+      display-name: Admin
+      paths-to-match: /api/v1/admin/**
+    - group: health
+      display-name: Actuator / Health
+      paths-to-match: /actuator/**
+
+ai:
+  provider: ${AI_PROVIDER:google-genai}
+  chat:
+    model: ${AI_CHAT_MODEL:}
+    temperature: ${AI_CHAT_TEMPERATURE:}
+    max-tokens: ${AI_CHAT_MAX_TOKENS:}
+    timeout-ms: ${AI_CHAT_TIMEOUT_MS:30000}
+    max-tool-calls-per-request: ${AI_CHAT_MAX_TOOL_CALLS:10}
+  memory:
+    max-messages: ${AI_MEMORY_MAX_MESSAGES:20}
+    ttl-seconds: ${AI_MEMORY_TTL_SECONDS:3600}
+
+rag:
+  chunking:
+    chunk-size: ${RAG_CHUNK_SIZE:1000}
+    overlap: ${RAG_CHUNK_OVERLAP:200}
+  top-k-default: ${RAG_TOP_K_DEFAULT:5}
+
+vectorstore:
+  redis:
+    enabled: ${VECTORSTORE_REDIS_ENABLED:false}
+    index-name: ${VECTORSTORE_REDIS_INDEX:spring-ai-index}
+    prefix: ${VECTORSTORE_REDIS_PREFIX:spring-ai-doc:}
+    initialize-schema: ${VECTORSTORE_REDIS_INIT_SCHEMA:true}
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:}
+    database: ${VECTORSTORE_REDIS_DATABASE:0}
+    top-k-default: ${VECTORSTORE_REDIS_TOP_K:5}
+    metadata-fields:
+      - tenantId
+      - category
+      - source
+      - documentId
+      - fileName
+
+mcp:
+  servers: []
+
+jwt:
+  issuer: ${JWT_ISSUER:nexus-ai-platform}
+  audience: ${JWT_AUDIENCE:nexus-ai-platform}
+  secret: ${JWT_SECRET:}
+  expire-seconds: ${JWT_EXPIRE_SECONDS:86400}
+
+# Built-in demo credential store used by POST /api/v1/auth/token to mint JWTs.
+# Credentials are supplied only through external configuration; the base profile declares none,
+# so token issuance stays disabled until the operator provides real users.
+auth:
+  users: []
+
+rate-limit:
+  defaults-requests-per-minute: ${RATE_LIMIT_DEFAULTS:60}
+  chat:
+    requests-per-minute: ${RATE_LIMIT_CHAT:60}
+  rag:
+    requests-per-minute: ${RATE_LIMIT_RAG:30}
+  embeddings:
+    requests-per-minute: ${RATE_LIMIT_EMBEDDINGS:100}

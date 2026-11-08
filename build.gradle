@@ -1,0 +1,89 @@
+plugins {
+	id 'java'
+	id 'base'
+	id 'org.springframework.boot' version '4.1.0'
+	id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.nexusai'
+version = '0.1.0-SNAPSHOT'
+
+base {
+	archivesName = 'nexus-ai-platform'
+}
+
+ext {
+	springAiVersion = '2.0.0-SNAPSHOT'
+	testcontainersVersion = '1.20.4'
+}
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(25)
+	}
+}
+
+repositories {
+	mavenCentral()
+	maven { url = 'https://repo.spring.io/snapshot' }
+}
+
+dependencyManagement {
+	imports {
+		mavenBom "org.springframework.ai:spring-ai-bom:${springAiVersion}"
+		mavenBom "org.testcontainers:testcontainers-bom:${testcontainersVersion}"
+	}
+}
+
+dependencies {
+	implementation 'org.springframework.boot:spring-boot-starter-webflux'
+	implementation 'org.springframework.boot:spring-boot-starter-actuator'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	implementation 'org.springframework.boot:spring-boot-starter-security'
+	implementation 'org.springframework.boot:spring-boot-starter-data-redis-reactive'
+	implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
+	implementation 'org.springframework.boot:spring-boot-starter-cache'
+	implementation 'org.springframework.boot:spring-boot-starter-json'
+
+	implementation 'org.springframework.ai:spring-ai-starter-model-google-genai'
+	implementation "org.springframework.ai:spring-ai-starter-vector-store-redis:${springAiVersion}"
+
+	// MCP server (tools/resources/prompts) + MCP client (Phase 8)
+	implementation 'org.springframework.ai:spring-ai-starter-mcp-server-webflux'
+	implementation 'org.springframework.ai:spring-ai-starter-mcp-client-webflux'
+
+	// AI SQL: read-only JDBC execution against an in-memory H2 demo database (Phase 10)
+	implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+	runtimeOnly 'com.h2database:h2'
+
+	// OpenAPI / Swagger UI for Spring WebFlux (springdoc 3.x targets Spring Boot 4)
+	implementation 'org.springdoc:springdoc-openapi-starter-webflux-ui:3.0.3'
+
+	implementation 'io.micrometer:micrometer-tracing-bridge-brave'
+
+	compileOnly 'org.projectlombok:lombok'
+	annotationProcessor 'org.projectlombok:lombok'
+
+	developmentOnly 'org.springframework.boot:spring-boot-devtools'
+
+	// --- TODO(Phase 2+): resilience4j-spring-boot4 not yet available; upgrade when a Boot 4-compatible release exists. ---
+	// implementation 'io.github.resilience4j:resilience4j-spring-boot3:2.2.0'
+
+	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	testImplementation 'org.springframework.security:spring-security-test'
+	testImplementation 'io.projectreactor:reactor-test'
+	testImplementation platform("org.testcontainers:testcontainers-bom:${testcontainersVersion}")
+	testImplementation 'org.testcontainers:junit-jupiter'
+	testCompileOnly 'org.projectlombok:lombok'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	testAnnotationProcessor 'org.projectlombok:lombok'
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.compilerArgs += ['-parameters']
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+}

@@ -1,0 +1,67 @@
+spring:
+  main:
+    allow-bean-definition-overriding: true
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.vectorstore.redis.autoconfigure.RedisVectorStoreAutoConfiguration
+  ai:
+    google:
+      genai:
+        # Test-only placeholder so the provider beans can be constructed without a real key.
+        # The AI layer is mocked in tests; no outbound LLM calls are made during CI.
+        api-key: ${SPRING_AI_GOOGLE_GENAI_API_KEY:test-placeholder-not-a-real-key}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:16379}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${JWT_ISSUER_URI:}
+
+server:
+  port: 0
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+jwt:
+  issuer: nexus-ai-platform-test
+  audience: nexus-ai-platform-test
+  secret: test-secret-change-me-in-prod-0123456789ABCDEF
+  expire-seconds: 3600
+
+# Test-only credentials (not real secrets) so JWT issuance/resource-server wiring can be exercised.
+auth:
+  users:
+    - username: test-user
+      password: test-user-password
+      roles: ["USER", "AI_OPERATOR"]
+    - username: test-admin
+      password: test-admin-password
+      roles: ["ADMIN"]
+
+logging:
+  level:
+    root: WARN
+    com.nexusai.platform: WARN
+    org.springframework: WARN
+
+rag:
+  chunking:
+    chunk-size: 256
+    overlap: 32
+  top-k-default: 3
+
+rate-limit:
+  defaults-requests-per-minute: 9999
+  chat:
+    requests-per-minute: 9999
+  rag:
+    requests-per-minute: 9999
+  embeddings:
+    requests-per-minute: 9999
