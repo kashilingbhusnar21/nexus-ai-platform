@@ -1,7 +1,7 @@
 # Nexus AI Platform
 
 ## 1. Project overview
-
+.
 A comprehensive, production-grade Spring AI reference application demonstrating the major capabilities of Spring AI through a well-architected, modular platform. The application serves as both a portfolio-level System Architect project and a learning platform for Spring AI, LLM integration, prompt engineering, RAG, vector databases, embeddings, tool calling, MCP, AI agents, multimodal AI, AI observability, and AI security.
 
 **Current Phase**: All feature development phases (6–12) implemented in code; now entering the test-and-fix pass. The project is scaffolded with a modular package structure, configuration properties skeleton, and feature implementations (Chat, Streaming, Memory, Prompts, Structured AI, Tools, RAG + Advanced RAG, MCP, Multimodal, AI SQL, Embeddings, Observability, Rate Limiting, Resilience, Docker assets) follow the phased roadmap defined in the project specification.
